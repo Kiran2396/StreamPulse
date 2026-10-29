@@ -13,6 +13,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import type { AnalyticsStats, PostItem } from '../types/api';
+import { useTheme } from '../context/ThemeContext';
 
 interface ChartsSectionProps {
   stats: AnalyticsStats | null;
@@ -28,14 +29,16 @@ const SENTIMENT_COLORS: Record<string, string> = {
   Unclassified: '#f59e0b', // amber-500
 };
 
-// Custom Dark Tooltip
+// Adaptive Tooltip for Light & Dark Themes
 const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0];
     return (
-      <div className="bg-slate-900 border border-slate-700 px-3 py-2 rounded shadow-xl text-xs">
-        <p className="font-semibold text-white">{data.name || data.payload.topic || data.payload.time}</p>
-        <p className="text-slate-300 font-mono mt-0.5">Count: <span className="text-indigo-400 font-bold">{data.value}</span></p>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-lg shadow-xl text-xs">
+        <p className="font-semibold text-slate-900 dark:text-white">{data.name || data.payload.topic || data.payload.time}</p>
+        <p className="text-slate-600 dark:text-slate-300 font-mono mt-0.5">
+          Count: <span className="text-indigo-600 dark:text-indigo-400 font-bold">{data.value}</span>
+        </p>
       </div>
     );
   }
@@ -48,6 +51,9 @@ export const ChartsSection: React.FC<ChartsSectionProps> = ({
   onSelectKeyword,
   selectedKeyword,
 }) => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
   // 1. Data for Sentiment Donut Chart
   const sentimentData = stats
     ? [
@@ -90,19 +96,27 @@ export const ChartsSection: React.FC<ChartsSectionProps> = ({
       }))
     : [];
 
+  const axisStroke = isDark ? '#94a3b8' : '#64748b';
+  const gridStroke = isDark ? '#334155' : '#e2e8f0';
+
   return (
-    <section className="mb-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+    <section className="mb-6 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Left: Sentiment Distribution Donut Chart */}
-        <div className="bg-slate-800/60 border border-slate-700/60 rounded-lg p-4 flex flex-col">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Sentiment Distribution
-            </h3>
-            <span className="text-[11px] text-slate-400">VADER Model</span>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 flex flex-col shadow-xs">
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
+                Sentiment Distribution
+              </h3>
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">VADER NLP Classification</p>
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
+              Live Donut
+            </span>
           </div>
 
-          <div className="h-56 w-full flex items-center justify-center">
+          <div className="h-60 w-full flex items-center justify-center">
             {sentimentData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -110,108 +124,125 @@ export const ChartsSection: React.FC<ChartsSectionProps> = ({
                     data={sentimentData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={48}
-                    outerRadius={75}
+                    innerRadius={50}
+                    outerRadius={80}
                     paddingAngle={3}
                     dataKey="value"
                   >
                     {sentimentData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} stroke="#1e293b" strokeWidth={2} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.color}
+                        stroke={isDark ? '#0f172a' : '#ffffff'}
+                        strokeWidth={2}
+                      />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip />} />
                   <Legend
                     wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
-                    formatter={(value) => <span className="text-slate-300">{value}</span>}
+                    formatter={(value) => (
+                      <span className="text-slate-600 dark:text-slate-300 font-medium">{value}</span>
+                    )}
                   />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-xs text-slate-500">No sentiment data available</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No sentiment data available</p>
             )}
           </div>
         </div>
 
         {/* Center: Post Ingestion Volume Timeline */}
-        <div className="bg-slate-800/60 border border-slate-700/60 rounded-lg p-4 flex flex-col">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Ingestion Volume Over Time
-            </h3>
-            <span className="text-[11px] text-slate-400">Stream Activity</span>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 flex flex-col shadow-xs">
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
+                Ingestion Volume Over Time
+              </h3>
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Stream Batch Distribution</p>
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/20">
+              Temporal Activity
+            </span>
           </div>
 
-          <div className="h-56 w-full flex items-center justify-center">
+          <div className="h-60 w-full flex items-center justify-center">
             {volumeData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={volumeData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
+                <BarChart data={volumeData} margin={{ top: 10, right: 10, left: -20, bottom: 25 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
                   <XAxis
                     dataKey="time"
-                    stroke="#94a3b8"
-                    tick={{ fontSize: 9, fill: '#94a3b8' }}
+                    stroke={axisStroke}
+                    tick={{ fontSize: 9, fill: axisStroke }}
                     angle={-25}
                     textAnchor="end"
                   />
-                  <YAxis stroke="#94a3b8" tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+                  <YAxis stroke={axisStroke} tick={{ fontSize: 10, fill: axisStroke }} allowDecimals={false} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" fill={isDark ? '#6366f1' : '#4f46e5'} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-xs text-slate-500">No stream timeline available</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No stream timeline available</p>
             )}
           </div>
         </div>
 
         {/* Right: Topic Classification Breakdown */}
-        <div className="bg-slate-800/60 border border-slate-700/60 rounded-lg p-4 flex flex-col">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Predicted Topic Categories
-            </h3>
-            <span className="text-[11px] text-slate-400">Topic Taxonomy</span>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 flex flex-col shadow-xs">
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
+                Predicted Topic Categories
+              </h3>
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Taxonomy Classification</p>
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-500/20">
+              NLP Topics
+            </span>
           </div>
 
-          <div className="h-56 w-full flex items-center justify-center">
+          <div className="h-60 w-full flex items-center justify-center">
             {topicData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topicData} layout="vertical" margin={{ top: 10, right: 15, left: 15, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" horizontal={false} />
-                  <XAxis type="number" stroke="#94a3b8" tick={{ fontSize: 10, fill: '#94a3b8' }} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} horizontal={false} />
+                  <XAxis type="number" stroke={axisStroke} tick={{ fontSize: 10, fill: axisStroke }} allowDecimals={false} />
                   <YAxis
                     type="category"
                     dataKey="topic"
-                    stroke="#94a3b8"
-                    tick={{ fontSize: 10, fill: '#e2e8f0' }}
+                    stroke={axisStroke}
+                    tick={{ fontSize: 10, fill: isDark ? '#e2e8f0' : '#334155' }}
                     width={75}
                   />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="count" fill="#38bdf8" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill={isDark ? '#38bdf8' : '#0284c7'} radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-xs text-slate-500">No classified topics available</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No classified topics available</p>
             )}
           </div>
         </div>
       </div>
 
       {/* Bottom: Top Extracted Keywords Word-Cloud / Pill Grid */}
-      <div className="bg-slate-800/60 border border-slate-700/60 rounded-lg p-4">
-        <div className="flex items-center justify-between mb-2.5">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center space-x-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
               Top Meaningful Keywords
-            </span>
-            <span className="text-[11px] text-slate-400">
-              (Filtered by Stopword Normalizer · Click to filter table)
+            </h3>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              (Filtered by Stopword Normalizer · Click to select)
             </span>
           </div>
           {selectedKeyword && (
             <button
               onClick={() => onSelectKeyword && onSelectKeyword('')}
-              className="text-[11px] text-rose-400 hover:text-rose-300 font-semibold"
+              className="text-[11px] text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 font-semibold transition cursor-pointer"
             >
               Clear filter: &ldquo;{selectedKeyword}&rdquo; ✕
             </button>
@@ -219,23 +250,27 @@ export const ChartsSection: React.FC<ChartsSectionProps> = ({
         </div>
 
         {stats?.topKeywords && stats.topKeywords.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {stats.topKeywords.map((kw) => {
+          <div className="flex flex-wrap gap-2 max-w-full">
+            {stats.topKeywords.map((kw, idx) => {
               const isSelected = selectedKeyword?.toLowerCase() === kw.keyword.toLowerCase();
               return (
                 <button
-                  key={kw.keyword}
+                  key={`${kw.keyword}-${idx}`}
                   onClick={() => onSelectKeyword && onSelectKeyword(isSelected ? '' : kw.keyword)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition cursor-pointer flex items-center space-x-1.5 border ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center space-x-1.5 border ${
                     isSelected
-                      ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-500/30'
-                      : 'bg-slate-900/80 text-slate-300 hover:text-white border-slate-700 hover:border-slate-500 hover:bg-slate-800'
+                      ? 'bg-blue-600 text-white border-blue-500 shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700/60'
                   }`}
                 >
-                  <span>#{kw.keyword}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isSelected ? 'bg-blue-800 text-blue-100' : 'bg-slate-800 text-slate-400'
-                  }`}>
+                  <span className="truncate max-w-[150px]">#{kw.keyword}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      isSelected
+                        ? 'bg-blue-800 text-blue-100'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
                     {kw.count}
                   </span>
                 </button>
@@ -243,7 +278,7 @@ export const ChartsSection: React.FC<ChartsSectionProps> = ({
             })}
           </div>
         ) : (
-          <p className="text-xs text-slate-500">No extracted keywords found in recent records.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">No extracted keywords found in recent records.</p>
         )}
       </div>
     </section>

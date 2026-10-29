@@ -1,15 +1,21 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { apiService } from './services/api';
 import type { HealthResponse, PostItem, PaginationInfo, AnalyticsStats } from './types/api';
+import { getAvailableSources } from './utils/sourceFilter';
+import { useNavigation } from './hooks/useNavigation';
+import { AppLayout } from './layouts/AppLayout';
 
-import { Navbar } from './components/Navbar';
-import { SystemStatus } from './components/SystemStatus';
-import { IngestionPanel } from './components/IngestionPanel';
-import { AnalyticsKPIs } from './components/AnalyticsKPIs';
-import { ChartsSection } from './components/ChartsSection';
-import { PostExplorer } from './components/PostExplorer';
+import { OverviewPage } from './pages/OverviewPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { PostExplorerPage } from './pages/PostExplorerPage';
+import { DataSourcesPage } from './pages/DataSourcesPage';
+import { SystemMonitorPage } from './pages/SystemMonitorPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 function App() {
+  // Navigation hook
+  const { activePage, navigateTo } = useNavigation('overview');
+
   // 1. Health state
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState<boolean>(true);
@@ -176,48 +182,40 @@ function App() {
     setPage(1);
   };
 
-  // Derive available sources for filter, ensuring known sources are selectable
-  const availableSources = Array.from(
-    new Set([
-      'hacker-news',
-      'youtube',
-      'reddit',
-      ...(stats?.sources ? stats.sources.map((s) => s.source) : ['edge-collector']),
-    ])
-  );
+  // Derive available sources for filter, restricted to supported application sources with data (Phase 12C)
+  const availableSources = getAvailableSources(stats?.sources);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
-      {/* 1. Header / Navbar */}
-      <Navbar
-        onRefresh={refreshAll}
-        isLoading={isRefreshing || healthLoading}
-        refreshInterval={refreshInterval}
-        onIntervalChange={setRefreshInterval}
-        lastUpdated={lastUpdated}
-      />
-
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {/* 2. Infrastructure & Component Status Cards */}
-        <SystemStatus health={health} loading={healthLoading} error={healthError} />
-
-        {/* 3. Ingestion Controls */}
-        <IngestionPanel onIngestionComplete={refreshAll} health={health} />
-
-        {/* 4. Analytics KPIs */}
-        <AnalyticsKPIs stats={stats} loading={statsLoading} />
-
-        {/* 5. Recharts Sentiment, Timeline, Topics, and Keywords */}
-        <ChartsSection
+    <AppLayout
+      activePage={activePage}
+      onNavigate={navigateTo}
+      onRefresh={refreshAll}
+      isLoading={isRefreshing || healthLoading}
+      refreshInterval={refreshInterval}
+      onIntervalChange={setRefreshInterval}
+      lastUpdated={lastUpdated}
+    >
+      {activePage === 'overview' && (
+        <OverviewPage
+          stats={stats}
+          statsLoading={statsLoading}
+          health={health}
+          posts={posts}
+          postsLoading={postsLoading}
+          onNavigate={navigateTo}
+        />
+      )}
+      {activePage === 'analytics' && (
+        <AnalyticsPage
           stats={stats}
           posts={posts}
           onSelectKeyword={handleKeywordSelect}
           selectedKeyword={search}
+          onNavigate={navigateTo}
         />
-
-        {/* 6. Post Explorer Table */}
-        <PostExplorer
+      )}
+      {activePage === 'posts' && (
+        <PostExplorerPage
           posts={posts}
           pagination={pagination}
           loading={postsLoading}
@@ -232,16 +230,23 @@ function App() {
           currentSentiment={sentiment}
           availableSources={availableSources}
         />
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
-        <p>Capstone Project · Distributed Real-Time Streaming & NLP Pipeline (Phases 1–9)</p>
-        <p className="text-[11px] text-slate-600 mt-0.5">
-          React 19 · Vite 8 · Tailwind CSS · PySpark 3.5.1 · Kafka 3.7 · VADER NLP · SQLite Edge
-        </p>
-      </footer>
-    </div>
+      )}
+      {activePage === 'sources' && (
+        <DataSourcesPage
+          health={health}
+          onIngestionComplete={refreshAll}
+        />
+      )}
+      {activePage === 'system' && (
+        <SystemMonitorPage
+          health={health}
+          loading={healthLoading}
+          error={healthError}
+          onRefresh={refreshAll}
+        />
+      )}
+      {activePage === 'settings' && <SettingsPage />}
+    </AppLayout>
   );
 }
 
