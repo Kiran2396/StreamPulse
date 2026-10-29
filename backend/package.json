@@ -1,0 +1,39 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "test:kafka": "tsx src/scripts/verify-kafka-health.ts",
+    "test:posts": "tsx src/scripts/verify-posts-api.ts",
+    "test:spark": "tsx src/scripts/verify-spark-pipeline.ts",
+    "test:nlp": "tsx src/scripts/verify-nlp-pipeline.ts",
+    "test:youtube": "tsx src/scripts/verify-youtube-adapter.ts",
+    "test:youtube-continuous": "tsx src/scripts/verify-youtube-continuous.ts",
+    "test:reddit": "tsx src/scripts/verify-reddit-adapter.ts",
+    "test:reddit-mock": "tsx src/scripts/verify-reddit-mock.ts",
+    "demo:reddit": "tsx src/scripts/demo-reddit-pipeline.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.2",
+    "express": "^5.2.1",
+    "kafkajs": "^2.2.4",
+    "mongoose": "^9.10.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.2",
+    "nodemon": "^3.1.14",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

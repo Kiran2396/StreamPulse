@@ -1,0 +1,134 @@
+version: '3.8'
+
+networks:
+  capstone-network:
+    name: capstone-network
+    driver: bridge
+
+volumes:
+  mongodb_data:
+  kafka_data:
+  spark_checkpoints:
+  spark_ivy:
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - capstone-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # KRaft settings for official Apache Kafka image
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:9093,EXTERNAL://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 1
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - capstone-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  spark:
+    image: apache/spark:3.5.1
+    container_name: spark
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    ports:
+      - "8080:8080" # Web UI
+      - "7077:7077" # Master port
+    networks:
+      - capstone-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    image: capstone-ml-service:1.0.0
+    container_name: ml-service
+    ports:
+      - "8000:8000"
+    networks:
+      - capstone-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  spark-worker:
+    image: apache/spark:3.5.1
+    container_name: spark-worker
+    user: "0:0"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      spark:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    networks:
+      - capstone-network
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KAFKA_TOPIC=raw-posts
+      - MONGODB_URI=mongodb://mongodb:27017/capstone
+      - MONGODB_COLLECTION=posts
+      - CHECKPOINT_DIR=/tmp/spark-checkpoints/raw-posts
+      - SPARK_TRIGGER_PROCESSING_TIME=2 seconds
+      - ML_SERVICE_URL=http://ml-service:8000
+      - ML_SERVICE_TIMEOUT_SECS=3
+    volumes:
+      - ./spark:/opt/spark/work-dir
+      - spark_checkpoints:/tmp/spark-checkpoints
+      - spark_ivy:/root/.ivy2
+    working_dir: /opt/spark/work-dir
+    command: >
+      /bin/bash -c "
+      pip3 install --no-cache-dir pymongo &&
+      /opt/spark/bin/spark-submit
+      --master local[*]
+      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
+      --conf spark.driver.extraJavaOptions='-Divy.default.ivy.user.dir=/root/.ivy2'
+      --conf spark.sql.shuffle.partitions=2
+      /opt/spark/work-dir/streaming_job.py
+      "
+    restart: on-failure
+

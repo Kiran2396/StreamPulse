@@ -1,0 +1,2 @@
+# Edge Collector Dependencies
+kafka-python-ng==2.2.3
