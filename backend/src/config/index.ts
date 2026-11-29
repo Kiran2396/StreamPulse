@@ -19,6 +19,8 @@ const cleanRedditUserAgent = (process.env.REDDIT_USER_AGENT || '').trim().replac
 const cleanRedditUsername = (process.env.REDDIT_USERNAME || '').trim().replace(/^["']|["']$/g, '');
 const cleanRedditPassword = (process.env.REDDIT_PASSWORD || '').trim().replace(/^["']|["']$/g, '');
 
+const cleanHardwareApiToken = (process.env.HARDWARE_API_TOKEN || '').trim().replace(/^["']|["']$/g, '');
+
 export const config = {
   env: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '5000', 10),
@@ -56,4 +58,7 @@ export const config = {
   redditPollIntervalSeconds: parseInt(process.env.REDDIT_POLL_INTERVAL_SECONDS || '300', 10),
   redditFetchComments: process.env.REDDIT_FETCH_COMMENTS !== 'false',
   redditMaxCommentsPerSubmission: Math.max(0, Math.min(25, parseInt(process.env.REDDIT_MAX_COMMENTS_PER_SUBMISSION || '5', 10))),
+
+  // Hardware Control API (Phase H2 - ESP32 Integration)
+  hardwareApiToken: cleanHardwareApiToken,
 };

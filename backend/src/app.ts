@@ -9,6 +9,7 @@ import { Post } from './models/Post';
 import { youtubeScheduler } from './services/youtube-scheduler.service';
 import postRoutes from './routes/post.routes';
 import ingestionRoutes from './routes/ingestion.routes';
+import hardwareRoutes from './routes/hardware.routes';
 
 const app = express();
 
@@ -121,6 +122,7 @@ app.get('/api/health', async (req: Request, res: Response) => {
 
 app.use('/api/posts', postRoutes);
 app.use('/api/ingestion', ingestionRoutes);
+app.use('/api/hardware', hardwareRoutes);
 
 // Unknown routes
 app.use(notFoundHandler);

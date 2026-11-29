@@ -15,7 +15,8 @@
     "test:youtube-continuous": "tsx src/scripts/verify-youtube-continuous.ts",
     "test:reddit": "tsx src/scripts/verify-reddit-adapter.ts",
     "test:reddit-mock": "tsx src/scripts/verify-reddit-mock.ts",
-    "demo:reddit": "tsx src/scripts/demo-reddit-pipeline.ts"
+    "demo:reddit": "tsx src/scripts/demo-reddit-pipeline.ts",
+    "test:hardware": "tsx src/scripts/verify-hardware-api.ts"
   },
   "keywords": [],
   "author": "",
